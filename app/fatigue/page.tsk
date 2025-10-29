@@ -1,0 +1,289 @@
+import React, { useEffect } from "react";
+
+/**
+ * Patienten‑One‑Pager: Fatigue (React/TSX)
+ * Fix: Vorher lag reines HTML im Canvas. In TSX/Next-Umgebungen führt das zu
+ * "SyntaxError: Unexpected token (1:0)". Jetzt als React-Komponente umgesetzt.
+ *
+ * Hinweise:
+ * - Keine externen UI-Libraries nötig. Reines CSS-in-Component.
+ * - Für SEO/Meta bitte im Host-Projekt <Head> (Next.js) oder react-helmet nutzen.
+ */
+
+export default function PatientFatiguePage() {
+  // --- Inline Styles (ehemaliges <style> aus der HTML-Version) ---
+  const styles = `
+    :root{
+      --bg: #f8fafc; /* slate-50 */
+      --ink: #0f172a; /* slate-900 */
+      --muted: #475569; /* slate-600 */
+      --card: #ffffff;
+      --border: #e2e8f0; /* slate-200 */
+      --accent: #0ea5e9; /* sky-500 */
+      --warn: #b45309; /* amber-700 */
+    }
+    html{scroll-behavior:smooth}
+    body{background:linear-gradient(to bottom, #f8fafc, #ffffff)}
+    .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+    header.sticky{position:sticky;top:0;background:rgba(255,255,255,.8);backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid var(--border);z-index:50}
+    nav a{color:#334155;text-decoration:none;font-size:14px;margin-left:18px}
+    nav a:hover{color:var(--ink)}
+    .btn{display:inline-block;background:var(--accent);color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:600}
+    .btn.secondary{background:#e2e8f0;color:#0f172a}
+    .grid{display:grid;gap:16px}
+    .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    @media (max-width:860px){.g2,.g3{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .card .pad{padding:18px}
+    .muted{color:var(--muted)}
+    .h1{font-size:clamp(28px,3.5vw,40px);line-height:1.2;margin:0}
+    .h2{font-size:clamp(22px,3vw,28px);line-height:1.25;margin:0 0 8px 0}
+    .h3{font-size:16px;font-weight:700;margin:0}
+    ul.simple{padding-left:18px;margin:10px 0}
+    .hero{padding:56px 0 32px}
+    .section{padding:36px 0}
+    .warn{color:var(--warn)}
+    details{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:#fff}
+    details+details{margin-top:10px}
+    summary{cursor:pointer;font-weight:600}
+    footer{border-top:1px solid var(--border);padding:24px 0;color:#64748b;font-size:14px}
+    .list-icons{list-style:none;padding:0;margin:0}
+    .list-icons li{display:flex;gap:10px;align-items:flex-start}
+    .icon{width:18px;height:18px;display:inline-grid;place-items:center;border-radius:6px;background:#e2e8f0;color:#0f172a;font-size:12px;line-height:1;margin-top:2px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+  `;
+
+  const year = new Date().getFullYear();
+
+  // --- Minimal "Smoke Tests" (DOM-Checks) ---
+  useEffect(() => {
+    const tests: { name: string; pass: boolean; error?: string }[] = [];
+    function expect(selector: string, name: string) {
+      const el = document.querySelector(selector);
+      tests.push({ name, pass: !!el, error: el ? undefined : `Missing: ${selector}` });
+    }
+    expect('[data-testid="hero"]', 'renders hero section');
+    expect('#was-ist', 'has "Was ist Fatigue" anchor');
+    expect('#symptome', 'has Symptome section');
+    expect('#selbsthilfe', 'has Selbsthilfe section');
+    expect('#behandlung', 'has Behandlung section');
+    expect('#termin', 'has Termin section');
+    // Basic CTA checks
+    expect('[data-testid="cta-telefon"]', 'CTA Telefon');
+    expect('[data-testid="cta-online"]', 'CTA Online');
+
+    // Ergebnisprotokoll
+    const summary = {
+      total: tests.length,
+      passed: tests.filter(t => t.pass).length,
+      failed: tests.filter(t => !t.pass),
+    };
+    // eslint-disable-next-line no-console
+    console.log('[PatientFatiguePage] smoke tests →', summary);
+  }, []);
+
+  return (
+    <div>
+      {/* Inline CSS injection */}
+      <style dangerouslySetInnerHTML={{ __html: styles }} />
+
+      {/* SEO-Hinweis: Titel/Meta gern im Host (Next.js <Head/>) setzen */}
+      <header className="sticky" role="banner">
+        <div className="wrap topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700 }}>
+            <span className="icon" aria-hidden>⚡</span>
+            <span>Fatigue‑Info</span>
+          </div>
+          <nav aria-label="Hauptnavigation">
+            <a href="#was-ist">Was ist Fatigue?</a>
+            <a href="#symptome">Symptome</a>
+            <a href="#selbsthilfe">Selbsthilfe</a>
+            <a href="#behandlung">Behandlung</a>
+            <a href="#termin">Termin</a>
+          </nav>
+        </div>
+      </header>
+
+      <main role="main">
+        {/* Hero */}
+        <section className="hero wrap" data-testid="hero">
+          <div className="grid g2" style={{ alignItems: 'center' }}>
+            <div>
+              <h1 className="h1">Fatigue verstehen &amp; gezielt angehen</h1>
+              <p className="muted" style={{ marginTop: 10 }}>
+                Fatigue ist mehr als „müde sein“: Eine anhaltende körperliche und geistige Erschöpfung, die den Alltag spürbar einschränkt.
+                Hier finden Sie kompakte Informationen, wie wir abklären und welche Behandlungsmöglichkeiten es gibt.
+              </p>
+              <div style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <a className="btn secondary" href="#was-ist">Schnellüberblick</a>
+                <a className="btn" href="#termin">Beratung anfragen</a>
+              </div>
+              <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>Hinweis: Diese Informationen ersetzen keine Notfallversorgung.</p>
+            </div>
+            <div className="grid g2">
+              <div className="card"><div className="pad">
+                <div className="h3">⏱️ Länger als 6 Wochen erschöpft?</div>
+                <p className="muted" style={{ margin: '6px 0 0' }}>Sprechen Sie mit uns – je früher, desto besser.</p>
+              </div></div>
+              <div className="card"><div className="pad">
+                <div className="h3">🧠 „Brain Fog“ &amp; Konzentration</div>
+                <p className="muted" style={{ margin: '6px 0 0' }}>Gezielte Tests und Trainings unterstützen den Alltag.</p>
+              </div></div>
+              <div className="card"><div className="pad">
+                <div className="h3">💓 Kreislauf &amp; Schlaf</div>
+                <p className="muted" style={{ margin: '6px 0 0' }}>Wir betrachten Körper &amp; Psyche gemeinsam.</p>
+              </div></div>
+              <div className="card"><div className="pad">
+                <div className="h3">🩺 Individuelle Behandlung</div>
+                <p className="muted" style={{ margin: '6px 0 0' }}>Von Lebensstil bis Neuromodulation – abgestimmt auf Sie.</p>
+              </div></div>
+            </div>
+          </div>
+        </section>
+
+        {/* Was ist */}
+        <section id="was-ist" className="section wrap">
+          <div className="grid g2" style={{ gap: 20 }}>
+            <div className="card" style={{ gridColumn: '1 / span 1' }}>
+              <div className="pad">
+                <h2 className="h2">Was ist Fatigue?</h2>
+                <p className="muted">
+                  Fatigue ist eine langanhaltende, krankhafte Erschöpfung, die durch Ruhe allein nicht ausreichend besser wird.
+                  Sie kann nach Infekten (z. B. Long‑COVID), bei neurologischen oder internistischen Erkrankungen sowie nach
+                  Krebsbehandlungen auftreten. Häufig bestehen gleichzeitig Schlafstörungen, Kreislaufprobleme, Schmerzen
+                  oder Konzentrationsschwierigkeiten.
+                </p>
+                <div className="grid g2" style={{ marginTop: 10 }}>
+                  <div className="muted"><strong>Körperlich:</strong> geringe Belastbarkeit, Muskelschwäche, Schwindel, nicht‑erholsamer Schlaf.</div>
+                  <div className="muted"><strong>Geistig:</strong> „Brain Fog“, langsames Denken, Reizüberflutung, Gedächtnisprobleme.</div>
+                </div>
+              </div>
+            </div>
+            <div className="card" style={{ gridColumn: '2 / span 1' }}>
+              <div className="pad">
+                <div className="h3 warn">⚠️ Red Flags – sofort abklären</div>
+                <ul className="simple muted">
+                  <li>Neu aufgetretene Lähmungen, Gefühls‑, Sprach‑ oder Sehstörungen</li>
+                  <li>Brustschmerz, Luftnot, Herzrasen in Ruhe, Ohnmacht</li>
+                  <li>Hohes Fieber, ungewollter Gewichtsverlust, Nachtschweiß</li>
+                  <li>Suizidgedanken oder schwere Verzweiflung</li>
+                </ul>
+                <p className="muted" style={{ fontSize: 12 }}>Bei Notfällen wählen Sie 112.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Symptome */}
+        <section id="symptome" className="section wrap">
+          <h2 className="h2">Typische Symptome</h2>
+          <div className="grid g3" style={{ marginTop: 12 }}>
+            {[
+              { title: 'Körperliche Erschöpfung', text: 'Schon kleine Tätigkeiten strengen an; Erholung dauert lange.' },
+              { title: 'Mentale Müdigkeit', text: 'Konzentration sinkt, Multitasking fällt schwer.' },
+              { title: 'Schlafprobleme', text: 'Nicht‑erholsamer Schlaf, Ein‑/Durchschlafstörung.' },
+              { title: 'Kreislauf', text: 'Schwindel beim Aufstehen, Herzklopfen, kalte Hände/Füße.' },
+              { title: 'Schmerz & Spannung', text: 'Kopf‑, Muskel‑ oder Gelenkschmerzen, Reizempfindlichkeit.' },
+              { title: 'Stimmung', text: 'Reizbarkeit, Niedergeschlagenheit, Sorgen um Leistungsfähigkeit.' },
+            ].map((s, i) => (
+              <div className="card" key={i}><div className="pad"><div className="h3">{s.title}</div><p className="muted">{s.text}</p></div></div>
+            ))}
+          </div>
+        </section>
+
+        {/* Selbsthilfe + Diagnostik */}
+        <section id="selbsthilfe" className="section wrap">
+          <div className="grid g2" style={{ gap: 20, alignItems: 'start' }}>
+            <div>
+              <h2 className="h2">Was Sie selbst tun können</h2>
+              <ul className="list-icons muted" style={{ marginTop: 10 }}>
+                <li><span className="icon" aria-hidden>🧭</span><span><strong>Pacing:</strong> Aktivitäten in kleine Schritte teilen; Pausen einplanen, bevor Erschöpfung einsetzt.</span></li>
+                <li><span className="icon" aria-hidden>🌞</span><span><strong>Schlaf &amp; Licht:</strong> Feste Zeiten; morgens Tageslicht (oder Lichttherapie), abends Bildschirme reduzieren.</span></li>
+                <li><span className="icon" aria-hidden>💧</span><span><strong>Flüssigkeit &amp; Salz:</strong> Bei Kreislaufproblemen oft 2–3 L/Tag und leicht mehr Salz (ärztlich abklären).</span></li>
+                <li><span className="icon" aria-hidden>🚶</span><span><strong>Bewegung sanft:</strong> Kurze, regelmäßige Einheiten (Gehen, Dehnen, Atemübungen) statt intensiver Workouts.</span></li>
+                <li><span className="icon" aria-hidden>🥗</span><span><strong>Ernährung:</strong> Mediterran, proteinreich, ausreichend Omega‑3; regelmäßige Mahlzeiten.</span></li>
+              </ul>
+            </div>
+            <div className="card"><div className="pad">
+              <div className="h3" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>🗂️ So klären wir ab</div>
+              <ol className="muted" style={{ margin: '8px 0 0 18px' }}>
+                <li>Anamnese &amp; Untersuchung (inkl. Red Flags)</li>
+                <li>Basislabor (z. B. Blutbild, Eisen, Vitamin D/B12, Schilddrüse)</li>
+                <li>Screenings: Schlaf, Stimmung, Kognition (z. B. FSS, PSQI, MoCA)</li>
+                <li>Bei Bedarf: EKG/HRV, EEG, Bildgebung, Sonographie</li>
+                <li>Individuelle Therapieplanung &amp; Verlaufsmonitoring</li>
+              </ol>
+            </div></div>
+          </div>
+        </section>
+
+        {/* Behandlung */}
+        <section id="behandlung" className="section wrap">
+          <h2 className="h2">Behandlung – multimodal &amp; individuell</h2>
+          <div className="grid g3" style={{ marginTop: 12 }}>
+            {[
+              { title: 'Neurokognition', text: 'Kognitives Training, Strategien für Alltag & Arbeit.' },
+              { title: 'Neuromodulation', text: 'tVNS / tDCS fördern vegetative Balance & Aufmerksamkeit.' },
+              { title: 'Physiotherapie', text: 'Atem‑, Haltungs‑ und Belastungsaufbau (pacing‑adaptiert).' },
+              { title: 'Medikamente', text: 'Zielgerichtet bei Schlaf, Stimmung, Kreislauf – individuell dosiert.' },
+              { title: 'Schlaf & Chrono', text: 'Schlafhygiene, Lichttherapie, ggf. Melatonin.' },
+              { title: 'Begleitprogramme', text: 'Ernährung, Biofeedback, Stressbewältigung (MBSR/ACT).' },
+            ].map((b, i) => (
+              <div className="card" key={i}><div className="pad"><div className="h3">{b.title}</div><p className="muted">{b.text}</p></div></div>
+            ))}
+          </div>
+
+          <div style={{ marginTop: 14 }}>
+            <details>
+              <summary>Hilft Sport?</summary>
+              <p className="muted" style={{ margin: '8px 0 0' }}>
+                Sanfte, regelmäßige Bewegung kann helfen. Wichtig ist <strong>Pacing</strong>: Steigern nur, wenn die Symptome in den nächsten 24 Stunden nicht zunehmen.
+              </p>
+            </details>
+            <details>
+              <summary>Gibt es ein „schnelles“ Medikament?</summary>
+              <p className="muted" style={{ margin: '8px 0 0' }}>
+                Ein Wundermittel gibt es nicht. Medikamente werden zielgerichtet eingesetzt (z. B. Schlaf, Stimmung, Kreislauf) und immer in ein Gesamtkonzept eingebettet.
+              </p>
+            </details>
+            <details>
+              <summary>Wie lange dauert die Behandlung?</summary>
+              <p className="muted" style={{ margin: '8px 0 0' }}>
+                Oft 8–12 Wochen bis zur ersten stabilen Verbesserung. Wir besprechen gemeinsam Ziele und Zwischenschritte.
+              </p>
+            </details>
+          </div>
+        </section>
+
+        {/* Termin */}
+        <section id="termin" className="section wrap">
+          <div className="card"><div className="pad">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ flex: '1 1 360px' }}>
+                <h2 className="h2">Termin &amp; Beratung</h2>
+                <p className="muted">Wir starten mit einer strukturierten Erstaufnahme und planen anschließend Ihr individuelles Programm.</p>
+              </div>
+              <div style={{ display: 'flex', gap: 10, flex: '0 0 auto' }}>
+                <a className="btn" data-testid="cta-telefon" href="tel:+491234567890">📞 Anrufen</a>
+                <a className="btn secondary" data-testid="cta-online" href="#">Online anfragen →</a>
+              </div>
+            </div>
+            <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>Datenschutz: Ihre Angaben werden vertraulich verarbeitet. Keine Weitergabe an Dritte.</p>
+          </div></div>
+        </section>
+      </main>
+
+      <footer role="contentinfo">
+        <div className="wrap" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+          <p>© {year} Fatigue‑Info. Keine individuelle ärztliche Beratung. Im Zweifel ärztlich abklären.</p>
+          <div style={{ display: 'flex', gap: 14 }}>
+            <a href="#was-ist">Infos</a>
+            <a href="#behandlung">Behandlung</a>
+            <a href="#termin">Kontakt</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
